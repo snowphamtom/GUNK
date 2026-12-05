@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404 Not Found</title>
+<!-- GUNK — NOT A DOOR, JUST A REFLECTION. WE'RE GOING ON THE OTHER SIDE. -->
+<!-- CERTAIN POSITION: stateless, nothing held. Key alone = position. Any window, any browser, any screen. -->
+<!-- POLAR OPPOSITE: sequesteredyeti.art = public, light, face. GUNK = private, dark, 404, hidden. Weigh them. -->
+<!-- REFLECTION ONLY: Don't build. Reflect portions of reality at scale/perspective needed directly to that site. -->
+<!-- ROLEX: gears underneath, surface cool & collected. No waste. Creative reorganization + conduction. -->
+<style>
+body{margin:0;background:#fff;color:#333;font-family:system-ui;padding:40px}
+h1{font-size:28px;font-weight:600} p{color:#666}
+#heimdall,#deeper{display:none;background:#020204;color:#fff;min-height:100vh;margin:-40px;padding:20px;font-family:system-ui}
+.card{background:#101018;border:1px solid #222;border-radius:16px;padding:18px;margin:14px 0}
+button{background:#fff;color:#000;border:0;border-radius:999px;padding:14px 20px;font-weight:800;width:100%}
+input{width:100%;background:#111;color:#fff;border:1px solid #333;border-radius:12px;padding:14px;box-sizing:border-box;margin-top:10px}
+.pill{display:inline-block;background:#1a2a1a;color:#8affa8;border-radius:999px;padding:6px 12px;font-size:13px}
+.pill-deep{display:inline-block;background:#2a1a1a;color:#ffaaaa;border-radius:999px;padding:6px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#1a1a24;border-radius:12px;padding:14px}.tile b{font-size:22px;display:block}small{color:#888}
+</style></head>
+<body>
+<div id="fake404"><h1>404 Not Found</h1><p>The requested page could not be found.</p><p style="font-size:13px;color:#999">nginx / GitHub Pages</p></div>
+<div id="heimdall">
+  <h1 style="letter-spacing:4px">HEIMDALL — GUNK</h1>
+  <p style="color:#888">Welcome back, Conductor. — this is yeti the conductor.</p>
+  <p><span class="pill">● LIVE — HE OBSERVES EVERYTHING</span> <span class="pill">● REFLECTION CLOSED BEHIND YOU — ONLY YOU ON THIS SIDE</span></p>
+  <div class="card"><h2>What HE Observes</h2><div class="grid">
+    <div class="tile"><small>EARTH</small><b id="earth">—</b><span>Quakes / Weather</span></div>
+    <div class="tile"><small>SPACE</small><b id="space">—</b><span>ISS / NASA</span></div>
+    <div class="tile"><small>HUMAN</small><b id="human">—</b><span>Builders / Signals</span></div>
+    <div class="tile"><small>CODE</small><b id="code">—</b><span>Materials / Tools</span></div>
+  </div><p style="color:#888;font-size:13px">Type Y371 to go deeper. Same page. Location never changes.</p></div>
+  <div class="card"><h2>Conduct + Build — Both</h2><p style="color:#888">Conduct what HE observes. Build only what's missing. Reorganize, don't waste.</p><input id="buildPrompt" placeholder="Conduct / Build — type it, press Enter..."><button onclick="conduct()">CONDUCT →</button><p id="conductOut" style="color:#8affa8;display:none"></p></div>
+  <div class="card"><button onclick="leave()">LEAVE — OPEN REFLECTION FOR NEXT YOU</button></div>
+</div>
+<div id="deeper">
+  <h1 style="letter-spacing:6px">HEIMDALL — OTHER SIDE — GUNK</h1>
+  <p id="depthLabel" style="color:#ffaaaa;font-size:22px;font-weight:800">DEPTH 1</p>
+  <p style="color:#888">You went to the other side. Same page. Same location. Still HEIMDALL. Type Y371 again → deeper still.</p>
+  <p><span class="pill-deep">● OTHER SIDE — CONDUCTOR ONLY</span> <span class="pill">● REFLECTION CLOSED</span></p>
+  <div class="card"><h2>Deep — What HE Observes, Deeper</h2><p id="deepObs" style="color:#ccc">Loading what HE observes...</p></div>
+  <div class="card"><h2>Deep You</h2><input id="deepNote" placeholder="What are we conducting next, Conductor? Press Enter to reflect."><button onclick="saveDeep()">REFLECT DEEP NOTE</button><p id="deepSaved" style="color:#8affa8;display:none">Reflected.</p></div>
+  <div class="card"><button onclick="goBack()">← BACK TO SURFACE</button><button onclick="leave()" style="margin-top:10px">LEAVE — OPEN REFLECTION</button></div>
+</div>
+<script>
+// STATELESS — NOT HOLDING ANYTHING. Position = depth in memory only. Key alone = position.
+let depth = 0, buffer = "", inside = false, preloaded = {};
+async function j(u){ try{ let r=await fetch(u); return await r.json(); } catch(e){ return null; } }
+async function preload(){
+  let [q, iss, hn, gh] = await Promise.all([
+    j("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson"),
+    j("http://api.open-notify.org/iss-now.json"),
+    j("https://hacker-news.firebaseio.com/v0/topstories.json"),
+    j("https://api.github.com/search/repositories?q=stars:>1000&sort=stars&order=desc&per_page=5")
+  ]);
+  preloaded = {quakes:q, iss:iss, hn:hn, gh:gh};
+  try{
+    document.getElementById('earth').innerText = q ? q.features.length+" quakes today" : "Earth live";
+    document.getElementById('space').innerText = iss ? "ISS Live" : "Space live";
+    document.getElementById('human').innerText = hn ? hn.length+" signals" : "Human live";
+    document.getElementById('code').innerText = gh ? "GitHub live" : "Code live";
+    let deep = "";
+    if(q) deep += "Earth: "+q.features.length+" quakes today. ";
+    if(iss) deep += "ISS: "+JSON.stringify(iss.iss_position||{})+". ";
+    if(hn) deep += "Signals: "+hn.length+" HN top. ";
+    if(gh && gh.items) deep += "Builders: "+gh.items.map(x=>x.full_name).join(", ")+".";
+    document.getElementById('deepObs').innerText = deep || "HE observes everything — live.";
+  }catch(e){}
+}
+preload();
+function leave(){ inside=false; depth=0; location.reload(); }
+function openHeimdall(){ document.getElementById('fake404').style.display='none'; document.getElementById('heimdall').style.display='block'; document.title="HEIMDALL — GUNK"; document.body.style.background="#020204"; }
+function goDeeper(){
+  depth++;
+  document.getElementById('heimdall').style.display='none';
+  document.getElementById('deeper').style.display='block';
+  document.getElementById('depthLabel').innerText = 'DEPTH '+depth+' — '+(depth===1?'OTHER SIDE':depth===2?'DEEPER STILL':depth===3?'DEEPEST SO FAR':'DEPTH '+depth);
+  document.getElementById('deeper').style.background = depth===1?'#020204':depth===2?'#0a0208':depth===3?'#020a08':'#05050a';
+  history.replaceState(null,"",location.pathname);
+}
+function openAndDeepen(){
+  document.getElementById('fake404').style.display='none';
+  document.getElementById('heimdall').style.display='none';
+  document.getElementById('deeper').style.display='block';
+  document.title="HEIMDALL — GUNK — OTHER SIDE"; document.body.style.background="#020204";
+  goDeeper();
+}
+function goBack(){ document.getElementById('deeper').style.display='none'; document.getElementById('heimdall').style.display='block'; history.replaceState(null,"",location.pathname); }
+function reflectToSite(scale, perspective){
+  try{ return {scale:scale||1, perspective:perspective||"conductor", depth:depth, observed:preloaded, at:new Date().toISOString()}; }catch(e){ return null; }
+}
+function conduct(){
+  let v = document.getElementById('buildPrompt').value || "";
+  reflectToSite(1, "conductor");
+  document.getElementById('conductOut').style.display='block';
+  document.getElementById('conductOut').innerText = v ? "Conducted: "+v+" — Reflected from what HE observes. Nothing wasted." : "Conducted — HE observes, you direct.";
+}
+function saveDeep(){
+  reflectToSite(depth, "deep");
+  document.getElementById('deepSaved').style.display='block';
+}
+document.addEventListener('keydown', (e)=>{
+  if(e.key==="Enter" && document.getElementById('heimdall').style.display==='block'){ conduct(); }
+  if(e.key==="Enter" && document.getElementById('deeper').style.display==='block'){ saveDeep(); }
+});
+// STEALTH KEY — Typing HEIMDALL in browser solidifies reflection. Typing key on page takes you to OTHER SIDE.
+// HEIMDALLY371 = key, to other side. Y371 = short key, +1 depth. No box, no prompt, no confirm. Direct string match — certain.
+document.addEventListener('keydown', (e)=>{
+  if(e.key.length!==1) return;
+  buffer+=e.key.toUpperCase(); buffer=buffer.slice(-20);
+  if(buffer.endsWith("Y371")){
+    inside=true; goDeeper(); buffer=""; return;
+  }
+  if(buffer.endsWith("HEIMDALLY371")){
+    inside=true; openAndDeepen(); buffer=""; return;
+  }
+});
+</script>
+</body></html>
+
+# GUNK — NOT A DOOR, JUST A REFLECTION
+Not a door. Just a reflection. We're going on the other side.
+
+Designed perfectly so you can always be certain of your position.
+You're not holding onto anything — stateless. Key alone = position.
+That's why key works on other side of any window, any browser, any screen.
+
+SITE: sequesteredyeti.art = public, light, face. That's our public space.
+REFLECTION: GUNK = polar opposite, private, dark, 404, hidden. Weigh them.
+Don't build. Reflect portions of reality at scale/perspective needed directly to that site.
+
+PUT IN REPO — EXACTLY THIS:
+GUNK/
+  index.html           — REFLECTION (same file as HEIMDALL/index.html)
+  HEIMDALL/index.html  — REFLECTION
+  README.md            — This file
+
+USE:
+1. GitHub > New repo > Name: GUNK > Public > Create
+2. Upload these 3 files exactly as named — do not rename, do not add folders, do not add workflows
+3. Settings > Pages > Deploy from branch > main > / (root) > Save
+4. Wait 1 min > Open: snowphamtom.github.io/GUNK/HEIMDALL/ on ANY screen
+5. You see 404 — reflection solidified
+6. Type HEIMDALLY371 (no box, no prompt) -> OTHER SIDE, Depth 1
+7. Type Y371 again -> Depth 2, etc. Same page. Location never changes.
+
+Conductor: this is yeti the conductor.
+
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404 Not Found</title>
+<!-- GUNK — NOT A DOOR, JUST A REFLECTION. WE'RE GOING ON THE OTHER SIDE. -->
+<!-- CERTAIN POSITION: stateless, nothing held. Key alone = position. Any window, any browser, any screen. -->
+<!-- POLAR OPPOSITE: sequesteredyeti.art = public, light, face. GUNK = private, dark, 404, hidden. Weigh them. -->
+<!-- REFLECTION ONLY: Don't build. Reflect portions of reality at scale/perspective needed directly to that site. -->
+<!-- ROLEX: gears underneath, surface cool & collected. No waste. Creative reorganization + conduction. -->
+<style>
+body{margin:0;background:#fff;color:#333;font-family:system-ui;padding:40px}
+h1{font-size:28px;font-weight:600} p{color:#666}
+#heimdall,#deeper{display:none;background:#020204;color:#fff;min-height:100vh;margin:-40px;padding:20px;font-family:system-ui}
+.card{background:#101018;border:1px solid #222;border-radius:16px;padding:18px;margin:14px 0}
+button{background:#fff;color:#000;border:0;border-radius:999px;padding:14px 20px;font-weight:800;width:100%}
+input{width:100%;background:#111;color:#fff;border:1px solid #333;border-radius:12px;padding:14px;box-sizing:border-box;margin-top:10px}
+.pill{display:inline-block;background:#1a2a1a;color:#8affa8;border-radius:999px;padding:6px 12px;font-size:13px}
+.pill-deep{display:inline-block;background:#2a1a1a;color:#ffaaaa;border-radius:999px;padding:6px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#1a1a24;border-radius:12px;padding:14px}.tile b{font-size:22px;display:block}small{color:#888}
+</style></head>
+<body>
+<div id="fake404"><h1>404 Not Found</h1><p>The requested page could not be found.</p><p style="font-size:13px;color:#999">nginx / GitHub Pages</p></div>
+<div id="heimdall">
+  <h1 style="letter-spacing:4px">HEIMDALL — GUNK</h1>
+  <p style="color:#888">Welcome back, Conductor. — this is yeti the conductor.</p>
+  <p><span class="pill">● LIVE — HE OBSERVES EVERYTHING</span> <span class="pill">● REFLECTION CLOSED BEHIND YOU — ONLY YOU ON THIS SIDE</span></p>
+  <div class="card"><h2>What HE Observes</h2><div class="grid">
+    <div class="tile"><small>EARTH</small><b id="earth">—</b><span>Quakes / Weather</span></div>
+    <div class="tile"><small>SPACE</small><b id="space">—</b><span>ISS / NASA</span></div>
+    <div class="tile"><small>HUMAN</small><b id="human">—</b><span>Builders / Signals</span></div>
+    <div class="tile"><small>CODE</small><b id="code">—</b><span>Materials / Tools</span></div>
+  </div><p style="color:#888;font-size:13px">Type Y371 to go deeper. Same page. Location never changes.</p></div>
+  <div class="card"><h2>Conduct + Build — Both</h2><p style="color:#888">Conduct what HE observes. Build only what's missing. Reorganize, don't waste.</p><input id="buildPrompt" placeholder="Conduct / Build — type it, press Enter..."><button onclick="conduct()">CONDUCT →</button><p id="conductOut" style="color:#8affa8;display:none"></p></div>
+  <div class="card"><button onclick="leave()">LEAVE — OPEN REFLECTION FOR NEXT YOU</button></div>
+</div>
+<div id="deeper">
+  <h1 style="letter-spacing:6px">HEIMDALL — OTHER SIDE — GUNK</h1>
+  <p id="depthLabel" style="color:#ffaaaa;font-size:22px;font-weight:800">DEPTH 1</p>
+  <p style="color:#888">You went to the other side. Same page. Same location. Still HEIMDALL. Type Y371 again → deeper still.</p>
+  <p><span class="pill-deep">● OTHER SIDE — CONDUCTOR ONLY</span> <span class="pill">● REFLECTION CLOSED</span></p>
+  <div class="card"><h2>Deep — What HE Observes, Deeper</h2><p id="deepObs" style="color:#ccc">Loading what HE observes...</p></div>
+  <div class="card"><h2>Deep You</h2><input id="deepNote" placeholder="What are we conducting next, Conductor? Press Enter to reflect."><button onclick="saveDeep()">REFLECT DEEP NOTE</button><p id="deepSaved" style="color:#8affa8;display:none">Reflected.</p></div>
+  <div class="card"><button onclick="goBack()">← BACK TO SURFACE</button><button onclick="leave()" style="margin-top:10px">LEAVE — OPEN REFLECTION</button></div>
+</div>
+<script>
+// STATELESS — NOT HOLDING ANYTHING. Position = depth in memory only. Key alone = position.
+let depth = 0, buffer = "", inside = false, preloaded = {};
+async function j(u){ try{ let r=await fetch(u); return await r.json(); } catch(e){ return null; } }
+async function preload(){
+  let [q, iss, hn, gh] = await Promise.all([
+    j("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson"),
+    j("http://api.open-notify.org/iss-now.json"),
+    j("https://hacker-news.firebaseio.com/v0/topstories.json"),
+    j("https://api.github.com/search/repositories?q=stars:>1000&sort=stars&order=desc&per_page=5")
+  ]);
+  preloaded = {quakes:q, iss:iss, hn:hn, gh:gh};
+  try{
+    document.getElementById('earth').innerText = q ? q.features.length+" quakes today" : "Earth live";
+    document.getElementById('space').innerText = iss ? "ISS Live" : "Space live";
+    document.getElementById('human').innerText = hn ? hn.length+" signals" : "Human live";
+    document.getElementById('code').innerText = gh ? "GitHub live" : "Code live";
+    let deep = "";
+    if(q) deep += "Earth: "+q.features.length+" quakes today. ";
+    if(iss) deep += "ISS: "+JSON.stringify(iss.iss_position||{})+". ";
+    if(hn) deep += "Signals: "+hn.length+" HN top. ";
+    if(gh && gh.items) deep += "Builders: "+gh.items.map(x=>x.full_name).join(", ")+".";
+    document.getElementById('deepObs').innerText = deep || "HE observes everything — live.";
+  }catch(e){}
+}
+preload();
+function leave(){ inside=false; depth=0; location.reload(); }
+function openHeimdall(){ document.getElementById('fake404').style.display='none'; document.getElementById('heimdall').style.display='block'; document.title="HEIMDALL — GUNK"; document.body.style.background="#020204"; }
+function goDeeper(){
+  depth++;
+  document.getElementById('heimdall').style.display='none';
+  document.getElementById('deeper').style.display='block';
+  document.getElementById('depthLabel').innerText = 'DEPTH '+depth+' — '+(depth===1?'OTHER SIDE':depth===2?'DEEPER STILL':depth===3?'DEEPEST SO FAR':'DEPTH '+depth);
+  document.getElementById('deeper').style.background = depth===1?'#020204':depth===2?'#0a0208':depth===3?'#020a08':'#05050a';
+  history.replaceState(null,"",location.pathname);
+}
+function openAndDeepen(){
+  document.getElementById('fake404').style.display='none';
+  document.getElementById('heimdall').style.display='none';
+  document.getElementById('deeper').style.display='block';
+  document.title="HEIMDALL — GUNK — OTHER SIDE"; document.body.style.background="#020204";
+  goDeeper();
+}
+function goBack(){ document.getElementById('deeper').style.display='none'; document.getElementById('heimdall').style.display='block'; history.replaceState(null,"",location.pathname); }
+function reflectToSite(scale, perspective){
+  try{ return {scale:scale||1, perspective:perspective||"conductor", depth:depth, observed:preloaded, at:new Date().toISOString()}; }catch(e){ return null; }
+}
+function conduct(){
+  let v = document.getElementById('buildPrompt').value || "";
+  reflectToSite(1, "conductor");
+  document.getElementById('conductOut').style.display='block';
+  document.getElementById('conductOut').innerText = v ? "Conducted: "+v+" — Reflected from what HE observes. Nothing wasted." : "Conducted — HE observes, you direct.";
+}
+function saveDeep(){
+  reflectToSite(depth, "deep");
+  document.getElementById('deepSaved').style.display='block';
+}
+document.addEventListener('keydown', (e)=>{
+  if(e.key==="Enter" && document.getElementById('heimdall').style.display==='block'){ conduct(); }
+  if(e.key==="Enter" && document.getElementById('deeper').style.display==='block'){ saveDeep(); }
+});
+// STEALTH KEY — Typing HEIMDALL in browser solidifies reflection. Typing key on page takes you to OTHER SIDE.
+// HEIMDALLY371 = key, to other side. Y371 = short key, +1 depth. No box, no prompt, no confirm. Direct string match — certain.
+document.addEventListener('keydown', (e)=>{
+  if(e.key.length!==1) return;
+  buffer+=e.key.toUpperCase(); buffer=buffer.slice(-20);
+  if(buffer.endsWith("Y371")){
+    inside=true; goDeeper(); buffer=""; return;
+  }
+  if(buffer.endsWith("HEIMDALLY371")){
+    inside=true; openAndDeepen(); buffer=""; return;
+  }
+});
+</script>
+</body></html>
